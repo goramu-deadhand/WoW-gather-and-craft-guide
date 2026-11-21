@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const {parseArmory}=require('./armory.cjs');
+const {makeSnapshot}=require('./sync-character.cjs');
+const character={name:'Goramu',surname:'Deadhand',level:40,race:{name:'Orc'},class:{name:'Warlock'},professions:{primaries:[{id:182,name:'Herbalism',tiers:[{skillPoints:31,maxSkillPoints:75}]}]}};
+const html='<script>characterProfileInitialState = '+JSON.stringify({character,note:'braces { } and a quote " are data'})+'; otherState = {};</script>';
+assert.equal(parseArmory(html).professions.primaries[0].tiers[0].skillPoints,31);
+assert.throws(()=>parseArmory('<html>Unavailable</html>'),/format/);
+assert.throws(()=>parseArmory(html.replace('Goramu','Wrong')),/Unexpected character/);
+const snapshot=makeSnapshot(parseArmory(html));assert.equal(snapshot.professions[0].cap,75);assert.equal(snapshot.name,'Goramu Deadhand');
+assert.throws(()=>makeSnapshot({...character,professions:{primaries:[{id:182,tiers:[]}]}}),/Missing/);
+console.log('Passed: Armory JSON extraction, character validation, malformed-page handling, skill and cap mapping.');

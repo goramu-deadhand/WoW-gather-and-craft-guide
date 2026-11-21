@@ -1,0 +1,68 @@
+(() => {
+  const live=window.location?.protocol==='http:';
+  let refreshing=false,refreshStatus='';
+  const panel=document.createElement('section');panel.className='character-sync';panel.setAttribute('aria-label','Blizzard character sync');
+  panel.innerHTML='<div><span class="eyebrow">YOUR CHARACTER · NA</span><h2>Goramu Deadhand</h2><p id="characterSummary">Loading local Armory snapshot…</p><small id="syncTime"></small></div><div class="sync-controls"><label><input id="armoryAuto" type="checkbox" checked> Use Armory profession skills</label><button id="refreshArmory" type="button">Read latest snapshot ↻</button><span id="syncHint" role="status">Local updater checks Blizzard every 30 minutes while running.</span></div><p id="suggestion" class="suggestion"></p>';
+  document.querySelector('.stats').before(panel);
+  const refreshButton=document.querySelector('#refreshArmory');
+  refreshButton.textContent=live?'Refresh from Blizzard ↻':'Open live local guide ↗';
+  let useArmory=true;
+  try {useArmory=localStorage.getItem('horde-armory-auto')!=='false';} catch {}
+  const toggle=document.querySelector('#armoryAuto');toggle.checked=useArmory;
+  let lastApplied='';
+  function apply() {
+    const c=window.hordeCharacterSnapshot;
+    if(!c){document.querySelector('#characterSummary').textContent='No snapshot yet. Run the local updater to connect.';return;}
+    const find=id=>c.professions.find(p=>p.id===id),herb=find(182),alchemy=find(171);
+    document.querySelector('#characterSummary').textContent=`Level ${c.level} ${c.race} ${c.class} · Item level ${c.averageItemLevel} · Herbalism ${herb?.skill ?? '—'}/${herb?.cap ?? '—'} · Alchemy ${alchemy?.skill ?? '—'}/${alchemy?.cap ?? '—'}`;
+    const fetched=new Date(c.fetchedAt),age=Date.now()-fetched.getTime();
+    const updatedValue=c.armoryUpdatedAt?.iso8601 ?? c.armoryUpdatedAt?.epoch ?? c.armoryUpdatedAt;
+    const updated=updatedValue ? new Date(updatedValue) : null;
+    const validUpdated=updated && Number.isFinite(updated.getTime());
+    document.querySelector('#syncTime').textContent=`Last fetched from Blizzard: ${fetched.toLocaleString()}. Character saved by Blizzard: ${validUpdated?updated.toLocaleString():'time unavailable'}.`;
+    document.querySelector('#syncHint').textContent=refreshStatus || (!live
+      ? 'Saved-file view. Open the live local guide to fetch from Blizzard on demand. If it is not running, use Start Field Guide.cmd.'
+      : age>65*60*1000
+        ? 'Updates are overdue. Click Refresh from Blizzard to request fresh data.'
+        : 'Automatically checks Blizzard every 30 minutes while the local guide is running. Refresh from Blizzard requests a new check now.');
+    if(validUpdated && Date.now()-updated.getTime()>2*60*60*1000)document.querySelector('#syncTime').textContent+=' Blizzard’s character save is over 2 hours old; in-game skills may be newer. Log out of your character to allow Blizzard to update it.';
+    if(useArmory && lastApplied!==c.fetchedAt){
+      for(const [selector,p]of [['#herbSkill',herb],['#alchemySkill',alchemy]])if(p){const input=document.querySelector(selector);input.value=p.skill;input.dispatchEvent(new Event('change',{bubbles:true}));}
+      lastApplied=c.fetchedAt;
+    }
+    document.querySelector('#herbSkill').disabled=useArmory&&!!herb;document.querySelector('#alchemySkill').disabled=useArmory&&!!alchemy;
+    const activeSkill=useArmory&&herb?herb.skill:Number(document.querySelector('#herbSkill').value);
+    const zone=document.querySelector('#nextZone').textContent;
+    let suggestion=activeSkill>=300?'Herbalism mastered. Gather endgame materials and check your learned Alchemy recipes.':`Next: gather in ${zone}. ${document.querySelector('#nextHerbs').textContent}.`;
+    if(useArmory&&herb&&herb.skill>=herb.cap&&herb.cap<300)suggestion='Next: visit your Herbalism trainer. You have reached your current skill cap.';
+    else if(useArmory&&herb&&herb.cap===75&&herb.skill>=50)suggestion+=' Train Journeyman before reaching 75.';
+    else if(useArmory&&herb&&herb.cap===150&&herb.skill>=125)suggestion+=' Train Expert before reaching 150.';
+    else if(useArmory&&herb&&herb.cap===225&&herb.skill>=200)suggestion+=' Train Artisan before reaching 225.';
+    if(useArmory&&alchemy&&alchemy.skill===1)suggestion+=' Your Alchemy is just starting: check your Forever trainer for available recipes before using saved herbs.';
+    document.querySelector('#suggestion').textContent=suggestion;
+  }
+  async function load(refresh=false){
+    if(refreshing)return;
+    if(live){
+      refreshing=true;
+      if(refresh){refreshButton.disabled=true;refreshButton.textContent='Checking Blizzard…';document.querySelector('#syncHint').textContent='Requesting a fresh profile from Blizzard…';}
+      try{
+        const previous=window.hordeCharacterSnapshot;
+        const response=await fetch('/api/character',{method:refresh?'POST':'GET',cache:'no-store'});
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.error||'Blizzard refresh failed.');
+        if(!result.snapshot)throw new Error('No profile saved yet. Click Refresh from Blizzard.');
+        window.hordeCharacterSnapshot=result.snapshot;
+        if(refresh){const summary=c=>JSON.stringify([c?.level,c?.averageItemLevel,c?.professions,c?.stats]);refreshStatus=summary(previous)===summary(result.snapshot)?'Checked Blizzard successfully. It returned the same character data. If your in-game skills are higher, log out and allow Blizzard time to update.':'Fetched fresh data from Blizzard and updated the guide.';}
+        apply();
+      }catch(error){refreshStatus=error.message+' Your previous values have been kept.';document.querySelector('#syncHint').textContent=refreshStatus;}
+      finally{refreshing=false;refreshButton.disabled=false;refreshButton.textContent='Refresh from Blizzard ↻';}
+    }else{
+      const script=document.createElement('script');script.src='character-data.js?t='+Date.now();script.onload=()=>{apply();script.remove();};script.onerror=()=>{document.querySelector('#syncHint').textContent='Could not read the local snapshot. Run Start Field Guide.cmd to open the live guide.';script.remove();};document.body.append(script);
+    }
+  }
+  toggle.addEventListener('change',()=>{useArmory=toggle.checked;lastApplied='';try{localStorage.setItem('horde-armory-auto',String(useArmory));}catch{}apply();});
+  refreshButton.onclick=()=>live?load(true):window.location.assign('http://127.0.0.1:8031');
+  document.querySelector('#herbSkill').addEventListener('change',()=>{if(!useArmory)apply();});
+  load();setInterval(load,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+})();

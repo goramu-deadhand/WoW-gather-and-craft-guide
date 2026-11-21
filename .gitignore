@@ -1,0 +1,8 @@
+armory-response.html
+sync.log
+sync-errors.log
+dist/character-data.js
+dist/character-data.js.tmp
+outputs/
+node_modules/
+.DS_Store

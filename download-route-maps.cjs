@@ -1,0 +1,4 @@
+const fs=require('node:fs');const path=require('node:path');
+const zones=['durotar','silverpine-forest','hillsbrad-foothills','stonetalon-mountains','stranglethorn-vale','arathi-highlands','tanaris','searing-gorge','the-hinterlands','felwood'];
+async function main(){const dir=path.join(__dirname,'dist/assets/maps');fs.mkdirSync(dir,{recursive:true});for(const zone of zones){const url=`https://www.wow-professions.com/images/forever/herbalism-leveling-forever-${zone}.webp`;const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(`${zone}: HTTP ${r.status}`);const data=Buffer.from(await r.arrayBuffer());if(data.toString('ascii',0,4)!=='RIFF'||data.toString('ascii',8,12)!=='WEBP')throw Error(`${zone}: not a WebP image`);fs.writeFileSync(path.join(dir,zone+'.webp'),data);console.log(`${zone}: ${data.length} bytes`);}}
+main().catch(e=>{console.error(e.message);process.exitCode=1});
