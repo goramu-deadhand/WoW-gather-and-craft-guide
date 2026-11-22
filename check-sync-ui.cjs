@@ -9,7 +9,7 @@ async function setup({manual=false,age=0,live=true}={}){
 }
 (async()=>{
 const live=await setup();assert.equal(live.get('#herbSkill').value,103);assert.equal(live.get('#alchemySkill').value,103);assert.equal(live.get('#herbSkill').disabled,true);assert.match(live.get('#syncTime').textContent,/Character saved by Blizzard/);assert.match(live.get('#syncTime').textContent,/over 2 hours old/);
-await live.get('#refreshArmory').onclick();assert.deepEqual(live.requests,['GET','POST']);assert.match(live.get('#syncHint').textContent,/same character data/);
+await live.get('#refreshArmory').onclick();assert.deepEqual(live.requests,['GET','GET','POST']);assert.match(live.get('#syncHint').textContent,/same character data/);
 live.setChanged();const pending=live.get('#refreshArmory').onclick();assert.equal(live.get('#refreshArmory').disabled,true);await pending;assert.equal(live.get('#herbSkill').value,125);assert.match(live.get('#suggestion').textContent,/Train Expert/);assert.equal(live.get('#refreshArmory').disabled,false);
 live.setFail();await live.get('#refreshArmory').onclick();assert.equal(live.get('#herbSkill').value,125);assert.match(live.get('#syncHint').textContent,/previous values have been kept/);
 const manual=await setup({manual:true});assert.equal(manual.get('#herbSkill').value,1);assert.equal(manual.get('#herbSkill').disabled,false);

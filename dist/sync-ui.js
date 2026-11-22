@@ -1,14 +1,40 @@
 (() => {
   const live=window.location?.protocol==='http:';
   let refreshing=false,refreshStatus='';
+  let characterTarget={name:'Goramu', server:'Deadhand'};
+
   const panel=document.createElement('section');panel.className='character-sync';panel.setAttribute('aria-label','Blizzard character sync');
-  panel.innerHTML='<div><span class="eyebrow">YOUR CHARACTER · NA</span><h2>Goramu Deadhand</h2><p id="characterSummary">Loading local Armory snapshot…</p><small id="syncTime"></small></div><div class="sync-controls"><label><input id="armoryAuto" type="checkbox" checked> Use Armory profession skills</label><button id="refreshArmory" type="button">Read latest snapshot ↻</button><span id="syncHint" role="status">Local updater checks Blizzard every 30 minutes while running.</span></div><p id="suggestion" class="suggestion"></p>';
+  if(live){
+    panel.innerHTML='<div><span class="eyebrow">YOUR CHARACTER · NA</span><h2 id="characterName">—</h2><p id="characterSummary">Loading local Armory snapshot…</p><small id="syncTime"></small></div><div class="sync-controls"><label><input id="armoryAuto" type="checkbox" checked> Use Armory profession skills</label><button id="refreshArmory" type="button">Read latest snapshot ↻</button><button id="editCharacter" type="button" class="edit-link">Change character…</button><span id="syncHint" role="status">Local updater checks Blizzard every 30 minutes while running.</span></div>';
+    panel.innerHTML+='<form id="characterForm"><label>Character name <input id="charName" type="text" maxlength="40"></label> <label>Server <input id="charServer" type="text" maxlength="40"></label> <span class="form-buttons"><button type="submit">Save & fetch</button><button type="button" id="charCancel">Cancel</button></span><small id="formError" role="alert"></small></form>';
+  }else{
+    panel.innerHTML='<div><span class="eyebrow">YOUR CHARACTER · NA</span><h2 id="characterName">Your character</h2><p id="characterSummary">Loading local Armory snapshot…</p><small id="syncTime"></small></div><div class="sync-controls"><button id="refreshArmory" type="button">Open live local guide ↗</button><span id="syncHint" role="status">Saved-file view. Open the live local guide to fetch from Blizzard on demand.</span></div>';
+  }
+  panel.innerHTML+='<p id="suggestion" class="suggestion"></p>';
   document.querySelector('.stats').before(panel);
   const refreshButton=document.querySelector('#refreshArmory');
   refreshButton.textContent=live?'Refresh from Blizzard ↻':'Open live local guide ↗';
   let useArmory=true;
   try {useArmory=localStorage.getItem('horde-armory-auto')!=='false';} catch {}
-  const toggle=document.querySelector('#armoryAuto');toggle.checked=useArmory;
+  const toggle=document.querySelector('#armoryAuto');if(toggle)toggle.checked=useArmory;
+
+  function showName(){
+    const el=document.querySelector('#characterName');if(!el)return;
+    if(live)el.textContent=(characterTarget.name||'')+(characterTarget.server?' '+characterTarget.server:'');
+    else{const c=window.hordeCharacterSnapshot;el.textContent=c?.name||'Your character';}
+  }
+  async function loadConfig(){
+    try{
+      const resp=await fetch('/api/character-config',{method:'GET',cache:'no-store'});if(!resp.ok)return;
+      const data=await resp.json();
+      if(data?.name&&typeof data.name==='string'){
+        characterTarget={name:data.name,server:data.server||''};
+        const n=document.querySelector('#charName'),s=document.querySelector('#charServer');
+        if(n)n.value=characterTarget.name;if(s)s.value=characterTarget.server;
+        showName();
+      }
+    }catch{}
+  }
   let lastApplied='';
   function apply() {
     const c=window.hordeCharacterSnapshot;
@@ -25,7 +51,7 @@
       : age>65*60*1000
         ? 'Updates are overdue. Click Refresh from Blizzard to request fresh data.'
         : 'Automatically checks Blizzard every 30 minutes while the local guide is running. Refresh from Blizzard requests a new check now.');
-    if(validUpdated && Date.now()-updated.getTime()>2*60*60*1000)document.querySelector('#syncTime').textContent+=' Blizzard’s character save is over 2 hours old; in-game skills may be newer. Log out of your character to allow Blizzard to update it.';
+    if(validUpdated && Date.now()-updated.getTime()>2*60*60*1000)document.querySelector('#syncTime').textContent+=' Blizzard\'s character save is over 2 hours old; in-game skills may be newer. Log out of your character to allow Blizzard to update it.';
     if(useArmory && lastApplied!==c.fetchedAt){
       for(const [selector,p]of [['#herbSkill',herb],['#alchemySkill',alchemy]])if(p){const input=document.querySelector(selector);input.value=p.skill;input.dispatchEvent(new Event('change',{bubbles:true}));}
       lastApplied=c.fetchedAt;
@@ -61,8 +87,48 @@
       const script=document.createElement('script');script.src='character-data.js?t='+Date.now();script.onload=()=>{apply();script.remove();};script.onerror=()=>{document.querySelector('#syncHint').textContent='Could not read the local snapshot. Run Start Field Guide.cmd to open the live guide.';script.remove();};document.body.append(script);
     }
   }
+
+  // Character form handler (live mode)
+  const editBtn=document.querySelector('#editCharacter');
+  const charForm=document.querySelector('#characterForm');
+  if(editBtn && charForm){
+    editBtn.onclick=()=>{charForm.hidden=false;editBtn.hidden=true;};
+    document.querySelector('#charCancel').onclick=()=>{charForm.hidden=true;editBtn.hidden=false;};
+    charForm.addEventListener('submit',async(e)=>{
+      e.preventDefault();
+      const nameInput=document.querySelector('#charName');
+      const serverInput=document.querySelector('#charServer');
+      const formErr=document.querySelector('#formError');
+      const submitBtn=charForm.querySelector('button[type="submit"]');
+      const name=nameInput.value.trim();const server=serverInput.value.trim();
+      if(!name||!server){formError.textContent='Please enter both character name and server.';return;}
+      submitBtn.disabled=true;formError.textContent='Saving…';charForm.hidden=false;editBtn.hidden=true;
+      try{
+        const resp=await fetch('/api/character-config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,server}),cache:'no-store'});
+        const result=await resp.json().catch(()=>({}));
+        if(!resp.ok)throw new Error(result.error||'Could not save character settings.');
+        characterTarget={name:result.name,server:result.server};
+        showName();
+        charForm.hidden=true;editBtn.hidden=false;
+        document.querySelector('#syncHint').textContent='Fetching '+characterTarget.name+' from Blizzard…';
+        await load(true);
+      }catch(err){
+        formError.textContent=err.message+' Your previous character is still in use.';
+        submitBtn.disabled=false;
+      }
+    });
+  }
+
   toggle.addEventListener('change',()=>{useArmory=toggle.checked;lastApplied='';try{localStorage.setItem('horde-armory-auto',String(useArmory));}catch{}apply();});
   refreshButton.onclick=()=>live?load(true):window.location.assign('http://127.0.0.1:8031');
   document.querySelector('#herbSkill').addEventListener('change',()=>{if(!useArmory)apply();});
-  load();setInterval(load,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+
+  // Init: load config in live mode, then apply snapshot for both modes
+  async function init(){
+    if(live)await loadConfig();
+    else showName();
+    await load();
+  }
+  init();
+  setInterval(()=>{if(live)load();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
 })();

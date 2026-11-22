@@ -1,13 +1,16 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const {sync} = require('./sync-character.cjs');
+const {sync, readConfig, writeConfig} = require('./sync-character.cjs');
 const root = path.join(__dirname, 'dist');
 const PORT = 8031;
 function readSnapshot(){
   try {const text=fs.readFileSync(path.join(root,'character-data.js'),'utf8');const prefix='window.hordeCharacterSnapshot = ';if(!text.startsWith(prefix))return null;return JSON.parse(text.slice(prefix.length).trim().replace(/;$/,''));}catch{return null;}
 }
-function createGuideServer({refresh=sync}={}){
+function readBody(req){return new Promise((resolve,reject)=>{let size=0;const chunks=[];req.on('data',c=>{size+=c.length;if(size>4096){reject(new Error('Request body is too large.'));req.destroy();}else chunks.push(c);});req.on('end',()=>resolve(Buffer.concat(chunks).toString('utf8')));req.on('error',reject);});}
+function createGuideServer(opts){
+  const {refresh=sync, configFile}=opts||{};
+  const cfgFile=configFile||path.join(__dirname,'character.json');
   let pending;
   function refreshOnce(){if(!pending)pending=Promise.resolve().then(refresh).finally(()=>{pending=null;});return pending;}
   const server=http.createServer(async(req,res)=>{
@@ -24,6 +27,21 @@ function createGuideServer({refresh=sync}={}){
       }else if(req.method==='GET'){json(200,{snapshot:readSnapshot()});}
       else{res.setHeader('Allow','GET, POST');json(405,{error:'Method not allowed'});}
       return;
+    }
+    if(url.pathname==='/api/character-config'){
+      if(req.method==='GET'){json(200,readConfig(configFile));return;}
+      if(req.method==='POST'){
+        let body;
+        try{body=JSON.parse(await readBody(req));}
+        catch{json(400,{error:'Send a JSON body with name and server (e.g., {"name":"Goramu","server":"Deadhand"}).'});return;}
+        try{
+          writeConfig(body,configFile);
+          pending=null; refreshOnce().catch(e=>console.error('Refresh after config change:',e.message));
+          json(200,readConfig(configFile));
+        }catch(error){json(400,{error:error.message});}
+        return;
+      }
+      res.setHeader('Allow','GET, POST');json(405,{error:'Method not allowed'});return;
     }
     if(url.pathname==='/api/health'){json(200,{service:'horde-field-guide',refreshMinutes:30});return;}
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
@@ -48,4 +66,3 @@ if(require.main===module){
   });
 }
 module.exports={createGuideServer,PORT};
-
