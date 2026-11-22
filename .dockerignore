@@ -1,0 +1,8 @@
+.git
+sync.log
+sync-errors.log
+armory-response.html
+dist/character-data.js
+dist/character-data.js.tmp
+outputs
+node_modules

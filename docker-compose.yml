@@ -1,0 +1,7 @@
+services:
+  field-guide:
+    build: .
+    container_name: horde-field-guide
+    network_mode: host
+    volumes:
+      - .:/app
