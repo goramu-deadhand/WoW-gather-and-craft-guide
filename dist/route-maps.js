@@ -45,7 +45,7 @@ function mapsForHerb(name){return Object.entries(herbMapCatalog).filter(([,map])
   herbSelect.addEventListener('change',()=>updateZones());zoneSelect.addEventListener('change',updateImage);
   document.querySelector('#mapMySkill').addEventListener('click',()=>{const skill=Number(document.querySelector('#herbSkill').value);herbSelect.value=available.filter(([,min])=>min<=skill).at(-1)?.[0]||available[0][0];updateZones();});
   document.querySelector('#herbSkill').addEventListener('change',updateImage);
-  const dialog=document.querySelector('#mapDialog');document.querySelector('#expandMap').addEventListener('click',()=>{const source=document.querySelector('#routeMapImage'),large=document.querySelector('#largeRouteMap');large.src=source.src;large.alt=source.alt;document.querySelector('#mapDialogTitle').textContent=document.querySelector('#mapTitle').textContent;dialog.showModal();});document.querySelector('#closeMap').addEventListener('click',()=>dialog.close());
+  const dialog=document.querySelector('#mapDialog');document.querySelector('#expandMap').addEventListener('click',()=>{const source=document.querySelector('#routeMapImage'),large=document.querySelector('#largeRouteMap');large.src=source.src;large.alt=source.alt;document.querySelector('#mapDialogTitle').textContent=document.querySelector('#mapTitle').textContent;dialog.showModal();});document.querySelector('#closeMap').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
   document.querySelector('#routeMapImage').addEventListener('error',e=>{e.target.hidden=true;document.querySelector('#mapImageError').hidden=false;});
   updateZones(saved.zone);
 })();

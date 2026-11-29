@@ -22,7 +22,19 @@ const alchemyMarketOptions=[
   {lo:250,hi:260,name:'Stonescale Oil',mats:[['Stonescale Eel',1],['Leaded Vial',1]],yield:2,note:'Reagent path. Keep oils for the defense recipe at 265. Check fish prices; do not count retained oils as AH revenue.'},
   {lo:265,hi:300,name:'Elixir of Greater Defense',mats:[['Stonescale Oil',2],['Sungrass',1],['Crystal Vial',1]],note:'Tank-buff candidate. The teaching item is named Recipe: Elixir of Superior Defense (Kor’geld, Orgrimmar). Compare oil costs with Superior Mana Potion.'}
 ];
+const alchemyUiState={recipeIndex:null,sales:{},prices:{},cut:'5',optionsOpen:false};
+
 function alchemyBracket(skill){return alchemyRoutes.find(r=>skill>=r.lo&&(skill<r.hi||r.hi===300));}
+function matchesAlchemyRoute(r,q){
+  if(!q)return true;
+  const text=[`${r.lo}-${r.hi}`,`${r.lo}–${r.hi}`,r.name,r.learn,r.why,r.market,...r.mats.map(([name])=>name)].join(' ').toLowerCase();
+  return text.includes(q);
+}
+function matchesAlchemyOption(r,q){
+  if(!q)return true;
+  const text=[`${r.lo}-${r.hi}`,`${r.lo}–${r.hi}`,r.name,r.note,...r.mats.map(([name])=>name)].join(' ').toLowerCase();
+  return text.includes(q);
+}
 function setChartContext(){
   const alchemy=tab==='alchemy';
   $('#herbTab').setAttribute('aria-selected',!alchemy);$('#alchemyTab').setAttribute('aria-selected',alchemy);
@@ -33,19 +45,52 @@ function setChartContext(){
 }
 function renderAlchemyGuide(){
   const q=$('#search').value.trim().toLowerCase(),skill=state.alchemy;
-  const rows=alchemyRoutes.filter(r=>(!$('#currentOnly').checked||r===alchemyBracket(skill))&&JSON.stringify(r).toLowerCase().includes(q));
-  const materials=r=>r.mats.map(([name,count])=>`${count} × ${name}`).join(' · ');
   const current=alchemyBracket(skill);
+  const rows=alchemyRoutes.filter(r=>(!$('#currentOnly').checked||r===current)&&matchesAlchemyRoute(r,q));
+  const marketRows=alchemyMarketOptions.filter(r=>matchesAlchemyOption(r,q));
+  const materials=r=>r.mats.map(([name,count])=>`${count} × ${name}`).join(' · ');
   $('#chart').innerHTML=`<div class="alchemy-intro"><h3>${skill===300?'Alchemy mastered':`Your next craft: ${current.name}`}</h3><p>${skill===300?'Use the market notes to choose what to produce next.':`Alchemy ${skill} · Suggested bracket ${current.lo}–${current.hi}. ${current.why}`}</p><p>Default choices favor accessible ingredients and your Herbalism pairing. They are not proven cheapest on your AH. Make a few at a time; yellow and green recipes can fail to give a skill point.</p></div>
   ${rows.length?`<div class="table-scroll"><table class="alchemy-table"><thead><tr><th>ALCHEMY SKILL</th><th>LEVELING CRAFT</th><th>MATERIALS PER CRAFT</th><th>AH POTENTIAL · ESTIMATED</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r===current?'current':''}"><td><span class="skill">${r.lo}–${r.hi}</span><span class="row-label">${r===current?'◆ YOUR BRACKET':skill>=r.hi?'PAST BRACKET':'UPCOMING'}</span></td><td class="zone">${r.name}<small>${r.learn}</small><small>${r.why}</small><small class="skill-colors">Yellow ${r.yellow} · Green ${r.green} · Gray ${r.gray}</small></td><td><div class="herbs">${r.mats.map(([name,n])=>`<span class="herb-chip">${name}<b>×${n}</b></span>`).join('')}</div></td><td class="alchemy-market">${r.market}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No matching crafts. Try a recipe or ingredient, or turn off the current-bracket filter.</div>'}
-  <details class="alchemy-options"><summary>Market candidates &amp; alternative leveling paths</summary><p>These are optional substitutions in the listed skill windows, not a continuous leveling route. Recipe ownership and prices can change the best choice.</p>${alchemyMarketOptions.filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q)).map(r=>`<article><strong>${r.lo}–${r.hi} · ${r.name}${r.yield?' · makes '+r.yield:''}</strong><p>${materials(r)}</p><p>${r.note}</p></article>`).join('')}</details>
+  <details class="alchemy-options"${alchemyUiState.optionsOpen?' open':''}><summary>Market candidates &amp; alternative leveling paths</summary><p>These are optional substitutions in the listed skill windows, not a continuous leveling route. Recipe ownership and prices can change the best choice.</p>${marketRows.length?marketRows.map(r=>`<article><strong>${r.lo}–${r.hi} · ${r.name}${r.yield?' · makes '+r.yield:''}</strong><p>${materials(r)}</p><p>${r.note}</p></article>`).join(''):'<p>No optional recipes match your search.</p>'}</details>
   <div class="craft-pricing"><h3>Is this craft worth listing?</h3><p>Enter your AH prices in gold per item (0.25 = 25 silver). Include the resale value of herbs you gathered. This estimates margin per craft, not sales speed or cost per skill point.</p><label>Craft<select id="priceRecipe"></select></label><div id="priceMaterials"></div><div class="price-controls"><label>Sale price per crafted item (gold)<input id="priceSale" type="number" min="0" step="0.0001" placeholder="Enter price"></label><label>AH cut assumption (%)<input id="priceCut" type="number" min="0" max="100" step="0.1" value="5"></label></div><p id="priceResult" role="status">Enter every material price and the sale price to compare.</p><small>The 5% cut is an editable assumption. Excludes deposits, failed listings, and recipe purchase costs. Oils use their listed output quantity.</small></div>
   <div class="alchemy-sources"><a href="https://www.wow-professions.com/forever/alchemy-leveling-guide" target="_blank" rel="noopener">Forever leveling baseline ↗</a><a href="https://wowfdb.com/professions/alchemy/recipes/" target="_blank" rel="noopener">Forever recipe materials &amp; skill colors ↗</a><p>Checked November 16, 2026. The leveling guide is beta-based; confirm recipes with your trainer. AH commentary is inferred from item uses, with no live price or sales feed. “Current bracket” uses your Alchemy skill.</p></div>`;
+
+  const details=$('.alchemy-options');
+  if(details?.addEventListener)details.addEventListener('toggle',()=>{alchemyUiState.optionsOpen=!!details.open;});
+
   const options=[...alchemyRoutes,...alchemyMarketOptions],select=$('#priceRecipe');
   options.forEach((r,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=r.name;select.append(option);});
-  select.value=String(alchemyRoutes.indexOf(current));
-  function priceInputs(){const r=options[Number(select.value)];$('#priceMaterials').innerHTML=r.mats.map(([name,n],i)=>`<label>${name} ×${n}<input class="material-price" id="materialPrice${i}" type="number" min="0" step="0.0001" placeholder="Gold per item" aria-label="${name} price in gold"></label>`).join('');$('#priceResult').textContent='Enter every material price and the sale price to compare.';for(let i=0;i<r.mats.length;i++)$('#materialPrice'+i).addEventListener('input',calculate);}
-  function calculate(){const r=options[Number(select.value)],prices=r.mats.map((_,i)=>$('#materialPrice'+i).value),sale=$('#priceSale').value,cut=$('#priceCut').value;if([...prices,sale,cut].some(v=>v==='')){$('#priceResult').textContent='Enter every material price and the sale price to compare.';return;}const result=craftMargin(r,prices.map(Number),Number(sale),Number(cut));if(!result){$('#priceResult').textContent='Use nonnegative prices and an AH cut between 0 and 100%.';return;}$('#priceResult').textContent=`Materials ${result.cost.toFixed(4)}g · Net sale ${result.net.toFixed(4)}g · ${result.margin>=0?'Estimated margin':'Estimated loss'} ${result.margin.toFixed(4)}g per craft. ${result.margin>0?'Test a small batch before scaling up.':'Consider selling ingredients instead.'}`;}
-  select.addEventListener('change',priceInputs);$('#priceSale').addEventListener('input',calculate);$('#priceCut').addEventListener('input',calculate);priceInputs();
+  const selectedIndex=alchemyUiState.recipeIndex!==null&&options[alchemyUiState.recipeIndex]?alchemyUiState.recipeIndex:alchemyRoutes.indexOf(current);
+  select.value=String(selectedIndex);
+  const saleInput=$('#priceSale'),cutInput=$('#priceCut');
+  cutInput.value=alchemyUiState.cut;
+
+  function activeRecipe(){return options[Number(select.value)]||options[0];}
+  function calculate(){
+    const r=activeRecipe();
+    const prices=r.mats.map(([name],i)=>{const v=$('#materialPrice'+i).value;alchemyUiState.prices[name]=v;return v;});
+    const sale=saleInput.value,cut=cutInput.value;
+    alchemyUiState.sales[r.name]=sale;
+    alchemyUiState.cut=cut;
+    if([...prices,sale,cut].some(v=>v==='')){$('#priceResult').textContent='Enter every material price and the sale price to compare.';return;}
+    const result=craftMargin(r,prices.map(Number),Number(sale),Number(cut));
+    if(!result){$('#priceResult').textContent='Use nonnegative prices and an AH cut between 0 and 100%.';return;}
+    $('#priceResult').textContent=`Materials ${result.cost.toFixed(4)}g · Net sale ${result.net.toFixed(4)}g · ${result.margin>=0?'Estimated margin':'Estimated loss'} ${result.margin.toFixed(4)}g per craft. ${result.margin>0?'Test a small batch before scaling up.':'Consider selling ingredients instead.'}`;
+  }
+  function priceInputs(){
+    const r=activeRecipe();
+    $('#priceMaterials').innerHTML=r.mats.map(([name,n],i)=>`<label>${name} ×${n}<input class="material-price" id="materialPrice${i}" type="number" min="0" step="0.0001" placeholder="Gold per item" aria-label="${name} price in gold"></label>`).join('');
+    saleInput.value=alchemyUiState.sales[r.name]??'';
+    for(let i=0;i<r.mats.length;i++){
+      const input=$('#materialPrice'+i);
+      input.value=alchemyUiState.prices[r.mats[i][0]]??'';
+      input.addEventListener('input',calculate);
+    }
+    calculate();
+  }
+  select.addEventListener('change',()=>{alchemyUiState.recipeIndex=Number(select.value);priceInputs();});
+  saleInput.addEventListener('input',calculate);
+  cutInput.addEventListener('input',calculate);
+  priceInputs();
 }
 function craftMargin(recipe,prices,sale,cut){if(prices.length!==recipe.mats.length||[...prices,sale,cut].some(n=>!Number.isFinite(n)||n<0)||cut>100)return null;const cost=recipe.mats.reduce((sum,[,n],i)=>sum+n*prices[i],0),net=sale*(recipe.yield||1)*(1-cut/100);return{cost,net,margin:net-cost};}
