@@ -35,7 +35,12 @@ async function setup({manual = false, age = 0, live = true, protocol = null, hos
     ...(omitIlvl ? {} : {averageItemLevel: 35}),
     fetchedAt: new Date(Date.now() - age).toISOString(),
     armoryUpdatedAt: {iso8601: new Date(Date.now() - 3 * 3600000).toISOString()},
-    professions: [{id: 182, skill: 103, cap: 150}, {id: 171, skill: 103, cap: 150}]
+    professions: [
+      {id: 182, name: 'Herbalism', skill: 103, cap: 150},
+      {id: 171, name: 'Alchemy', skill: 103, cap: 150},
+      {id: 356, name: 'Fishing', skill: 62, cap: 150},
+      {id: 185, name: 'Cooking', skill: 75, cap: 75}
+    ]
   };
 
   let configState = {name: 'Goramu', surname: 'Deadhand'};
@@ -91,8 +96,17 @@ async function setup({manual = false, age = 0, live = true, protocol = null, hos
   const live = await setup();
   assert.equal(live.get('#herbSkill').value, 103);
   assert.equal(live.get('#alchemySkill').value, 103);
+  assert.equal(live.get('#fishingSkill').value, 62);
+  assert.equal(live.get('#cookingSkill').value, 75);
   assert.equal(live.get('#herbSkill').disabled, true);
+  assert.equal(live.get('#fishingSkill').disabled, true);
+  assert.equal(live.get('#cookingSkill').disabled, true);
+  assert.equal(live.get('#firstAidSkill').disabled, false);
   assert.match(live.get('#characterSummary').textContent, /Item level 35/);
+  assert.match(live.get('#characterSummary').textContent, /Fishing 62\/150/);
+  assert.match(live.get('#characterSummary').textContent, /Cooking 75\/75/);
+  assert.doesNotMatch(live.get('#characterSummary').textContent, /First Aid/);
+  assert.match(live.get('#suggestion').textContent, /Secondary cap reached for Cooking/);
   assert.match(live.get('#syncTime').textContent, /Character saved by Blizzard/);
   assert.match(live.get('#syncTime').textContent, /over 2 hours old/);
 

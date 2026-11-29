@@ -66,12 +66,16 @@
       document.querySelector('#characterSummary').textContent = 'No snapshot yet. Run the local updater to connect.';
       return;
     }
-    const find = id => c.professions.find(p => p.id === id), herb = find(182), alchemy = find(171);
+    const find = id => c.professions.find(p => p.id === id);
+    const herb = find(182), alchemy = find(171), fishing = find(356), cooking = find(185), firstAid = find(129);
     const summaryParts = [
       `Level ${c.level} ${c.race} ${c.class}`,
       ...(Number.isFinite(c.averageItemLevel) ? [`Item level ${c.averageItemLevel}`] : []),
       `Herbalism ${herb?.skill ?? '—'}/${herb?.cap ?? '—'}`,
-      `Alchemy ${alchemy?.skill ?? '—'}/${alchemy?.cap ?? '—'}`
+      `Alchemy ${alchemy?.skill ?? '—'}/${alchemy?.cap ?? '—'}`,
+      ...(fishing ? [`Fishing ${fishing.skill}/${fishing.cap}`] : []),
+      ...(cooking ? [`Cooking ${cooking.skill}/${cooking.cap}`] : []),
+      ...(firstAid ? [`First Aid ${firstAid.skill}/${firstAid.cap}`] : [])
     ];
     document.querySelector('#characterSummary').textContent = summaryParts.join(' · ');
 
@@ -92,18 +96,27 @@
     if (validUpdated && Date.now() - updated.getTime() > 2 * 60 * 60 * 1000) {
       document.querySelector('#syncTime').textContent += ' Blizzard\'s character save is over 2 hours old; in-game skills may be newer. Log out of your character to allow Blizzard to update it.';
     }
+    const syncedInputs = [
+      ['#herbSkill', herb],
+      ['#alchemySkill', alchemy],
+      ['#fishingSkill', fishing],
+      ['#cookingSkill', cooking],
+      ['#firstAidSkill', firstAid]
+    ];
     if (useArmory && lastApplied !== c.fetchedAt) {
-      for (const [selector, p] of [['#herbSkill', herb], ['#alchemySkill', alchemy]]) {
-        if (p) {
-          const input = document.querySelector(selector);
+      for (const [selector, p] of syncedInputs) {
+        const input = document.querySelector(selector);
+        if (p && input) {
           input.value = p.skill;
           input.dispatchEvent(new Event('change', {bubbles: true}));
         }
       }
       lastApplied = c.fetchedAt;
     }
-    document.querySelector('#herbSkill').disabled = useArmory && !!herb;
-    document.querySelector('#alchemySkill').disabled = useArmory && !!alchemy;
+    for (const [selector, p] of syncedInputs) {
+      const input = document.querySelector(selector);
+      if (input) input.disabled = useArmory && !!p;
+    }
     const activeSkill = useArmory && herb ? herb.skill : Number(document.querySelector('#herbSkill').value);
     const zone = document.querySelector('#nextZone').textContent;
     let suggestion = activeSkill >= 300
@@ -120,6 +133,12 @@
     }
     if (useArmory && alchemy && alchemy.skill === 1) {
       suggestion += ' Your Alchemy is just starting: check your Forever trainer for available recipes before using saved herbs.';
+    }
+    if (useArmory) {
+      const cappedSec = [fishing, cooking, firstAid].filter(p => p && p.skill >= p.cap && p.cap < 300);
+      if (cappedSec.length) {
+        suggestion += ` Secondary cap reached for ${cappedSec.map(p => p.name).join(', ')} — check Milestones for the next rank unlock.`;
+      }
     }
     document.querySelector('#suggestion').textContent = suggestion;
   }

@@ -48,7 +48,7 @@ Opening `dist/index.html` directly is a saved-snapshot view. Its button opens th
 
 Blizzard's public page format may change, and its data may lag behind logout. A failed update keeps the last good snapshot and its timestamp. The guide warns when that snapshot is over 65 minutes old. This is public Armory extraction, not a supported Forever API integration. Only profile summary, profession skills/caps, and overview stats are saved; bags and bank contents are unavailable.
 
-Includes Horde Herbalism brackets, an Alchemy crafting guide, profession skill sync, search, current-bracket filters, trainer checkpoints, and route maps.
+Includes Horde Herbalism brackets, an Alchemy crafting guide, secondary profession guides (Fishing, Cooking, and First Aid), profession skill sync, search, current-bracket filters, trainer checkpoints & secondary rank unlocks, and route maps.
 
 Progress preferences use browser local storage. Keep using the same browser and local address to retain them. The updater reads your public character page, not your private WoW account.
 

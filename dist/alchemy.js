@@ -36,12 +36,19 @@ function matchesAlchemyOption(r,q){
   return text.includes(q);
 }
 function setChartContext(){
-  const alchemy=tab==='alchemy';
-  $('#herbTab').setAttribute('aria-selected',!alchemy);$('#alchemyTab').setAttribute('aria-selected',alchemy);
-  $('#chart').setAttribute('aria-labelledby',alchemy?'alchemyTab':'herbTab');
-  $('#search').placeholder=alchemy?'Search crafts or ingredients…':'Search herbs or zones…';
-  $('.filterline > span').hidden=alchemy;
-  $('.guide .table-foot').textContent=alchemy?'Alchemy skill brackets. Materials include vials; outputs are one item unless noted. Check recipe availability and skill colors in game.':'Numbers beside herbs are the minimum gathering skill. Brackets refer to profession skill, not character level. Herbs listed across a bracket may require different zones.';
+  const tabMeta={
+    herb:{id:'herbTab',placeholder:'Search herbs or zones…',foot:'Numbers beside herbs are the minimum gathering skill. Brackets refer to profession skill, not character level. Herbs listed across a bracket may require different zones.'},
+    alchemy:{id:'alchemyTab',placeholder:'Search crafts or ingredients…',foot:'Alchemy skill brackets. Materials include vials; outputs are one item unless noted. Check recipe availability and skill colors in game.'},
+    fishing:{id:'fishingTab',placeholder:'Search waters or fish…',foot:'Fishing water brackets follow the Classic baseline. If a fish gets away you gain no skill-up — use lures when pushing into higher waters.'},
+    cooking:{id:'cookingTab',placeholder:'Search dishes or ingredients…',foot:'Cooking brackets pair naturally with Fishing. Verify Forever recipe tweaks, bonus XP food buffs, and Camping perks in game.'},
+    firstAid:{id:'firstAidTab',placeholder:'Search bandages or cloth…',foot:'First Aid bandage brackets follow the Classic baseline. In WoW Forever, check your trainer for integrated healing potions and remedies.'}
+  };
+  const active=tabMeta[tab]||tabMeta.herb;
+  for(const [key,meta]of Object.entries(tabMeta)){const btn=$('#'+meta.id);if(btn)btn.setAttribute('aria-selected',key===tab);}
+  $('#chart').setAttribute('aria-labelledby',active.id);
+  $('#search').placeholder=active.placeholder;
+  $('.filterline > span').hidden=tab!=='herb';
+  $('.guide .table-foot').textContent=active.foot;
 }
 function renderAlchemyGuide(){
   const q=$('#search').value.trim().toLowerCase(),skill=state.alchemy;

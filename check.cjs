@@ -18,6 +18,7 @@ const context = vm.createContext({
   localStorage
 });
 vm.runInContext(fs.readFileSync('dist/alchemy.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('dist/secondary.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('dist/app.js', 'utf8'), context);
 
 assert.equal((node('#chart').innerHTML.match(/<tr class=/g) || []).length, 7);
@@ -96,4 +97,35 @@ const oil = vm.runInContext('craftMargin(alchemyMarketOptions[1],[0.2,0.01],0.3,
 assert.ok(Math.abs(oil.net - 0.57) < 1e-8);
 assert.equal(vm.runInContext('craftMargin(alchemyRoutes[0],[1,1],1,101)', context), null);
 
-console.log('Passed: herbalism and alchemy skill filtering, bracket boundaries, search without JSON key leaks, calculator persistence, checkpoints, recipe suggestion at 103, ingredient costs, AH cut, multi-output margins, and skill limits.');
+// Secondary professions: Fishing, Cooking, First Aid
+assert.match(node('#fishingRank').textContent, /Not learned/);
+assert.match(node('#secondaryUnlocks').innerHTML, /Old Man Heming/);
+assert.match(node('#secondaryUnlocks').innerHTML, /Wulan/);
+assert.match(node('#secondaryUnlocks').innerHTML, /Doctor Gregory Victor/);
+
+node('#fishingSkill').listeners.change({target: {value: '160'}});
+node('#fishingTab').onclick();
+assert.match(node('#chart').innerHTML, /FISHING SKILL/);
+assert.match(node('#chart').innerHTML, /Next fishing waters: Dustwallow Marsh/);
+node('#currentOnly').checked = true;
+node('#currentOnly').listeners.change();
+assert.equal((node('#chart').innerHTML.match(/<tr class=/g) || []).length, 1);
+node('#currentOnly').checked = false;
+node('#search').value = 'synergy';
+node('#search').listeners.input();
+assert.match(node('#chart').innerHTML, /No matching fishing/);
+
+node('#search').value = '';
+node('#cookingSkill').listeners.change({target: {value: '130'}});
+node('#cookingTab').onclick();
+assert.match(node('#chart').innerHTML, /COOKING SKILL/);
+assert.match(node('#chart').innerHTML, /Curiously Tasty Omelet/);
+
+node('#firstAidSkill').listeners.change({target: {value: '230'}});
+node('#firstAidTab').onclick();
+assert.match(node('#chart').innerHTML, /FIRST AID SKILL/);
+assert.match(node('#chart').innerHTML, /Runecloth Bandage/);
+assert.match(node('#chart').innerHTML, /Estimated cloth shopping list/);
+assert.match(node('#secondaryUnlocks').innerHTML, /225 · Artisan ✓/);
+
+console.log('Passed: herbalism, alchemy, fishing, cooking, and first aid filtering, bracket boundaries, search without JSON key leaks, calculator persistence, checkpoints, rank unlocks, margins, and skill limits.');
