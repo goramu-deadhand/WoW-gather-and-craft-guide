@@ -1,13 +1,15 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 
-async function setup({manual = false, age = 0, live = true, omitIlvl = false} = {}) {
+async function setup({manual = false, age = 0, live = true, protocol = null, hostname = '', omitIlvl = false} = {}) {
   const nodes = new Map(), scripts = [], requests = [];
-  let fail = false, changed = false, navigation = '';
+  let fail = false, changed = false, navigation = '', panelInserted = false;
+  const effectiveProtocol = protocol ?? (live ? 'http:' : 'file:');
+  const isLive = effectiveProtocol === 'http:' && (!hostname || hostname === '127.0.0.1' || hostname === 'localhost');
   const makeNode = () => ({
     textContent: '', value: 1, checked: false, hidden: false, disabled: false,
     listeners: {},
     setAttribute() {},
-    before() {},
+    before() { panelInserted = true; },
     querySelector(sel) { return get(sel); },
     addEventListener(k, fn) { this.listeners[k] = fn; },
     dispatchEvent() { this.changes = (this.changes || 0) + 1; },
@@ -15,8 +17,8 @@ async function setup({manual = false, age = 0, live = true, omitIlvl = false} = 
     focus() {}
   });
   const get = s => {
-    // In file:// mode, live-only elements do not exist in the DOM
-    if (!live && ['#armoryAuto', '#editCharacter', '#characterForm', '#charName', '#charSurname', '#charCancel', '#formError'].includes(s)) {
+    // Outside live local mode, live-only elements do not exist in the DOM
+    if (!isLive && ['#armoryAuto', '#editCharacter', '#characterForm', '#charName', '#charSurname', '#charCancel', '#formError'].includes(s)) {
       return null;
     }
     if (!nodes.has(s)) nodes.set(s, makeNode());
@@ -39,8 +41,8 @@ async function setup({manual = false, age = 0, live = true, omitIlvl = false} = 
   let configState = {name: 'Goramu', surname: 'Deadhand'};
   const context = vm.createContext({
     window: {
-      hordeCharacterSnapshot: live ? snapshot : undefined,
-      location: {protocol: live ? 'http:' : 'file:', assign: url => { navigation = url; }}
+      hordeCharacterSnapshot: isLive ? snapshot : undefined,
+      location: {protocol: effectiveProtocol, hostname, assign: url => { navigation = url; }}
     },
     fetch: async (url, options) => {
       requests.push(options.method);
@@ -70,14 +72,15 @@ async function setup({manual = false, age = 0, live = true, omitIlvl = false} = 
   });
 
   vm.runInContext(fs.readFileSync('dist/sync-ui.js', 'utf8'), context);
-  if (live) {
+  if (isLive) {
     await new Promise(setImmediate);
-  } else {
+  } else if (effectiveProtocol === 'file:') {
     context.window.hordeCharacterSnapshot = snapshot;
     scripts.at(-1).onload();
   }
   return {
-    get, requests,
+    get, requests, scripts,
+    panelInserted: () => panelInserted,
     setFail: () => { fail = true; },
     setChanged: () => { changed = true; },
     navigation: () => navigation
@@ -144,8 +147,15 @@ async function setup({manual = false, age = 0, live = true, omitIlvl = false} = 
   assert.equal(file.navigation(), 'http://127.0.0.1:8031');
   assert.equal(file.requests.length, 0);
 
+  // Hosted static HTTPS view (e.g. GitHub Pages) omits local Armory panel and avoids 404 fetches
+  const hosted = await setup({protocol: 'https:', hostname: 'larkin184.github.io'});
+  assert.equal(hosted.panelInserted(), false);
+  assert.equal(hosted.requests.length, 0);
+  assert.equal(hosted.scripts.length, 0);
+  assert.equal(hosted.get('#herbSkill').disabled, false);
+
   // Verify HTML markup starts with #characterForm hidden
   assert.match(fs.readFileSync('dist/sync-ui.js', 'utf8'), /<form id="characterForm"[^>]*\bhidden\b/);
 
-  console.log('Passed: refresh POST, character form open/validate/reset, missing ilvl handling, same/new data feedback, busy state, failure retention, manual override, and file-view snapshot loading.');
+  console.log('Passed: refresh POST, character form open/validate/reset, missing ilvl handling, same/new data feedback, busy state, failure retention, manual override, file-view snapshot loading, and static hosted mode.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

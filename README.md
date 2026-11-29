@@ -1,8 +1,8 @@
 # Horde Field Guide
 
-A private, local World of Warcraft Forever profession companion for **Goramu Deadhand** (NA). It presents Horde Herbalism routes and brackets, an Alchemy leveling/AH guide, collection-route maps, and a local Blizzard Armory skill refresh.
+A World of Warcraft Forever profession companion (defaulting to **Goramu Deadhand** NA locally). It presents Horde Herbalism routes and brackets, an Alchemy leveling/AH guide, collection-route maps, and an optional local Blizzard Armory skill refresh.
 
-The project is designed to run only on your computer. It is not deployed or published.
+A static manual-mode edition is published on GitHub Pages at [https://larkin184.github.io/WoW-gather-and-craft-guide/](https://larkin184.github.io/WoW-gather-and-craft-guide/) (progress saves in browser local storage; no Armory backend runs there). Run the guide locally on `127.0.0.1:8031` for automatic Blizzard Armory skill sync.
 
 ## Quick start
 
@@ -83,6 +83,7 @@ node check-server.cjs
 | `character.json` | Saved character target (name + surname); local, not committed. Generated on first UI save. |
 | `Dockerfile`, `.dockerignore` | Container build on the `node:22-slim` runtime; no packages or build step. |
 | `docker-compose.yml` | Runs the container on the host network (`127.0.0.1:8031`) with the project folder mounted for snapshots and logs. |
+| `.github/workflows/pages.yml` | Deploys `dist/` to GitHub Pages on pushes to `main`. |
 
 ## Herb route maps
 

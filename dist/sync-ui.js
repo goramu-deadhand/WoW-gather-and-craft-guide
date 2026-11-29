@@ -1,5 +1,9 @@
 (() => {
-  const live = window.location?.protocol === 'http:';
+  const proto = window.location?.protocol;
+  const host = window.location?.hostname || '';
+  const live = proto === 'http:' && (!host || host === '127.0.0.1' || host === 'localhost');
+  const fileView = proto === 'file:';
+  if (!live && !fileView) return;
   let refreshing = false, refreshStatus = '';
   let characterTarget = {name: 'Goramu', surname: 'Deadhand'};
 

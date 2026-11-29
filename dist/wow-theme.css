@@ -24,4 +24,4 @@ header{color:#ac9477;border-bottom:1px solid #7c5c33;box-shadow:0 1px #000}heade
 body:has(#armoryAuto:checked) :is(#herbSkill,#alchemySkill){-moz-appearance:textfield;appearance:textfield}
 body:has(#armoryAuto:checked) :is(#herbSkill,#alchemySkill)::-webkit-inner-spin-button,
 body:has(#armoryAuto:checked) :is(#herbSkill,#alchemySkill)::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-body:has(#armoryAuto:not(:checked)) :is(#herbSkill,#alchemySkill){-moz-appearance:auto;appearance:auto}
+body:not(:has(#armoryAuto:checked)) :is(#herbSkill,#alchemySkill){-moz-appearance:auto;appearance:auto}
