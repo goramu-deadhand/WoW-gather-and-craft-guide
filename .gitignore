@@ -2,6 +2,7 @@ armory-response.html
 sync.log
 sync-errors.log
 character.json
+character.json.tmp
 dist/character-data.js
 dist/character-data.js.tmp
 outputs/

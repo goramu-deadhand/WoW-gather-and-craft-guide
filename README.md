@@ -38,7 +38,7 @@ Node 18+ is required because the refresh script uses the built-in `fetch` API.
 
 ## How it works
 
-`serve.cjs` serves the static files in `dist/` on loopback only (`127.0.0.1:8031`). At startup and every 30 minutes while it runs, it reads the public Blizzard Armory page for the configured character and writes a local snapshot. The **Refresh from Blizzard** button triggers that same refresh immediately. The guide follows Goramu Deadhand (NA) by default; use **Change character…** on the Professions page to point it at another character — your name and server are saved in `character.json` (local, not committed), and every automatic refresh uses them.
+`serve.cjs` serves the static files in `dist/` on loopback only (`127.0.0.1:8031`). At startup and every 30 minutes while it runs, it reads the public Blizzard Armory page for the configured character and writes a local snapshot. The **Refresh from Blizzard** button triggers that same refresh immediately. The guide follows Goramu Deadhand (NA) by default; use **Change character…** on the Professions page to point it at another character — your name and surname are saved in `character.json` (local, not committed), and every automatic refresh uses them.
 
 The updater reads Goramu Deadhand's public US Blizzard Armory page immediately and every 30 minutes while the PC is awake. No API key, login, or Battle.net password is used. Re-run the launcher after restarting Windows; no Windows startup task is installed. Logs are in `sync.log` and `sync-errors.log`.
 
@@ -68,7 +68,7 @@ node check-route-maps.cjs
 node check-server.cjs
 ```
 
-`check-server.cjs` briefly starts a local server; make sure port 8031 is unused first. See `AGENTS.md` for change guidelines and project conventions.
+`check-server.cjs` starts a temporary local server on an ephemeral loopback port, so it can run even while the guide is running on port 8031. See `AGENTS.md` for change guidelines and project conventions.
 
 ## Project map
 
@@ -80,7 +80,7 @@ node check-server.cjs
 | `armory.cjs` | Extracts character data from Blizzard's page response. |
 | `check-*.cjs` | Dependency-free regression checks. |
 | `start-local.ps1` | Windows launcher. |
-| `character.json` | Saved character target (name + server); local, not committed. Generated on first UI save. |
+| `character.json` | Saved character target (name + surname); local, not committed. Generated on first UI save. |
 | `Dockerfile`, `.dockerignore` | Container build on the `node:22-slim` runtime; no packages or build step. |
 | `docker-compose.yml` | Runs the container on the host network (`127.0.0.1:8031`) with the project folder mounted for snapshots and logs. |
 

@@ -2,7 +2,9 @@ FROM node:22-slim
 
 WORKDIR /app
 
-COPY . .
+COPY --chown=node:node . .
+
+USER node
 
 EXPOSE 8031
 
