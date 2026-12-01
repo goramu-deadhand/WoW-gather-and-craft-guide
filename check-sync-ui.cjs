@@ -162,7 +162,7 @@ async function setup({manual = false, age = 0, live = true, protocol = null, hos
   assert.equal(file.requests.length, 0);
 
   // Hosted static HTTPS view (e.g. GitHub Pages) omits local Armory panel and avoids 404 fetches
-  const hosted = await setup({protocol: 'https:', hostname: 'larkin184.github.io'});
+  const hosted = await setup({protocol: 'https:', hostname: 'goramu-deadhand.github.io'});
   assert.equal(hosted.panelInserted(), false);
   assert.equal(hosted.requests.length, 0);
   assert.equal(hosted.scripts.length, 0);

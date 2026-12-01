@@ -2,7 +2,7 @@
 
 A World of Warcraft Forever profession companion (defaulting to **Goramu Deadhand** NA locally). It presents Horde Herbalism routes and brackets, an Alchemy leveling/AH guide, collection-route maps, and an optional local Blizzard Armory skill refresh.
 
-A static manual-mode edition is published on GitHub Pages at [https://larkin184.github.io/WoW-gather-and-craft-guide/](https://larkin184.github.io/WoW-gather-and-craft-guide/) (progress saves in browser local storage; no Armory backend runs there). Run the guide locally on `127.0.0.1:8031` for automatic Blizzard Armory skill sync.
+A static manual-mode edition is published on GitHub Pages at [https://goramu-deadhand.github.io/WoW-gather-and-craft-guide/](https://goramu-deadhand.github.io/WoW-gather-and-craft-guide/) (progress saves in browser local storage; no Armory backend runs there). Run the guide locally on `127.0.0.1:8031` for automatic Blizzard Armory skill sync.
 
 ## Quick start
 
